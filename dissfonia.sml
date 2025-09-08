@@ -33,8 +33,8 @@ structure Dissfonia :> DISSFONIA =
 
     fun waveSaw n x = 2.0 * (Real.fromInt x) / (Real.fromInt n) - 1.0
 
-    fun getWaveFun inWaveform =
-      case inWaveform
+    fun getWaveFun waveform =
+      case waveform
         of SAW => waveSaw
          | SINE => raise Todo "Implement SINE function"
          | TRIANGLE => raise Todo "Implement TRIANGLE function"
@@ -47,33 +47,33 @@ structure Dissfonia :> DISSFONIA =
       in  List.tabulate (numOfSamples, fn i => (toSample (waveFun numOfSamples i)))
       end
 
-    fun getScaleRatios inScale =
-      case inScale
+    fun getScaleRatios scale =
+      case scale
         of EDO n => List.tabulate (n, fn i => Math.pow (2.0, (Real.fromInt i)/(Real.fromInt n)))
          | _ => raise Todo "Support other scale types"
 
-    fun getScaleFrequencies inScale baseNoteFreq =
-      List.map (fn x => x * baseNoteFreq) (getScaleRatios inScale)
+    fun getScaleFrequencies scale baseNoteFreq =
+      List.map (fn x => x * baseNoteFreq) (getScaleRatios scale)
 
-    fun genNotes (inWavetable : wavetable) =
-      let val sampleRate = #sampleRate inWavetable
-          val bytesPerSample = #bytesPerSample inWavetable
-          val waveFun = getWaveFun (#waveform inWavetable)
-          val frequencies = getScaleFrequencies (#scale inWavetable) (#baseNoteFreq inWavetable)
+    fun genNotes (wavetable : wavetable) =
+      let val sampleRate = #sampleRate wavetable
+          val bytesPerSample = #bytesPerSample wavetable
+          val waveFun = getWaveFun (#waveform wavetable)
+          val frequencies = getScaleFrequencies (#scale wavetable) (#baseNoteFreq wavetable)
       in  List.map (genNote sampleRate bytesPerSample waveFun) frequencies
       end
 
-    fun writeWavetable fileName (inWavetable : wavetable) =
+    fun writeWavetable fileName (wavetable : wavetable) =
       let val outStream = BinIO.openOut fileName
-          val notes = genNotes inWavetable
+          val notes = genNotes wavetable
           val numOfNotes = List.length notes
-          val fileHeader = { sampleRate     = (#sampleRate inWavetable)
+          val fileHeader = { sampleRate     = (#sampleRate wavetable)
                            , sampleFormat   = UNSIGNED
-                           , bytesPerSample = (#bytesPerSample inWavetable)
+                           , bytesPerSample = (#bytesPerSample wavetable)
                            , numOfSounds    = numOfNotes
                            } : header
       in  writeHeader fileHeader outStream;
-          List.map (fn x => writeSound (#bytesPerSample inWavetable, x) outStream) notes;
+          List.map (fn x => writeSound (#bytesPerSample wavetable, x) outStream) notes;
           print "Done.\n"
       end
   end
